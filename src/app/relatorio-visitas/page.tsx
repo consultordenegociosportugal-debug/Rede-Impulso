@@ -7,8 +7,11 @@ import { ICONE_STATUS_VISITA } from "@/lib/status-visita";
 
 const PAPEIS_COM_RELATORIO = ["corretor"];
 
+// "solicitada" não existe mais — nenhuma rota de agendamento atual cria
+// visita com esse status (toda visita já nasce confirmada direto), e
+// não há nenhuma linha com esse status no banco. Tirado daqui pra não
+// oferecer um filtro que sempre devolve "nenhuma visita encontrada".
 const STATUS_LABEL: Record<string, string> = {
-  solicitada: "Aguardando confirmação",
   confirmada: "Confirmada",
   cancelada: "Cancelada",
   realizada: "Realizada",
@@ -16,7 +19,6 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 const STATUS_BADGE: Record<string, string> = {
-  solicitada: "badge-amber",
   confirmada: "badge-primary",
   cancelada: "badge-outline",
   realizada: "badge-primary",
@@ -79,8 +81,12 @@ export default async function RelatorioVisitasPage({
 
   const hoje = hojeISO();
 
-  const inicio = params.inicio || somarDias(hoje, -30);
-  const fim = params.fim || hoje;
+  let inicio = params.inicio || somarDias(hoje, -30);
+  let fim = params.fim || hoje;
+  // Datas no formato ISO (YYYY-MM-DD) comparam corretamente como string —
+  // sem isto, digitar "Até" antes de "De" só devolvia "nenhuma visita
+  // encontrada" sem nenhuma pista de que o problema era a ordem das datas.
+  if (inicio > fim) [inicio, fim] = [fim, inicio];
   const statusFiltro = params.status || "";
 
   // -03:00 explícito nos dois limites: sem ele, o Postgres interpreta
