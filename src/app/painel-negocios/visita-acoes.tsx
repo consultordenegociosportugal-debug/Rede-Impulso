@@ -406,16 +406,6 @@ export function VisitaAcoes({
   return (
     <div>
       <div className="flex gap-8 items-center">
-        {statusAtual === "solicitada" && (
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={() => mudar("confirmada")}
-            disabled={salvando}
-          >
-            {salvando ? "Salvando…" : "Confirmar"}
-          </button>
-        )}
         {statusAtual === "confirmada" && !jaPassou && !googleEventId && googleConfigurado && (
           <button
             type="button"
