@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Nav } from "@/components/nav";
 import { createClient } from "@/lib/supabase/client";
 import { BotoesSocial } from "@/components/botoes-social";
+import { ConfirmarCodigoEmail } from "@/components/confirmar-codigo-email";
 import { destinoPosLogin } from "@/lib/destino-pos-login";
 import { Footer } from "@/components/footer";
 
@@ -36,11 +37,16 @@ function EntrarForm() {
   const [verSenha, setVerSenha] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
   const [erro, setErro] = useState<string | null>(null);
+  // "Email not confirmed" antes era um beco sem saída: a única tela que
+  // deixa reenviar/confirmar o código só existe dentro do fluxo de
+  // cadastro (fecha a aba ali e nunca mais acha o caminho de volta).
+  const [emailNaoConfirmado, setEmailNaoConfirmado] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setStatus("loading");
     setErro(null);
+    setEmailNaoConfirmado(false);
 
     const supabase = createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -49,12 +55,25 @@ function EntrarForm() {
     });
 
     if (error) {
+      if (error.message === "Email not confirmed") setEmailNaoConfirmado(true);
       setErro(traduzErro(error.message));
       setStatus("error");
       return;
     }
 
     router.push(await destinoPosLogin(supabase, data.user.id, { depois }));
+  }
+
+  // verifyOtp (dentro de ConfirmarCodigoEmail) já autentica a sessão —
+  // só falta levar pro destino certo, igual um login normal.
+  async function aposConfirmarEmail() {
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (user) {
+      router.push(await destinoPosLogin(supabase, user.id, { depois }));
+    }
   }
 
   return (
@@ -134,6 +153,9 @@ function EntrarForm() {
               <p className="hint" style={{ color: "var(--coral)" }}>
                 {erro}
               </p>
+            )}
+            {emailNaoConfirmado && (
+              <ConfirmarCodigoEmail email={email} onVerificado={aposConfirmarEmail} />
             )}
 
             <button
