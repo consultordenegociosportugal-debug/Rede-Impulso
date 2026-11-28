@@ -273,8 +273,11 @@ export default function CadastroGestorPage() {
               )}
               {organizacoes?.length === 0 && (
                 <p className="hint">
-                  Nenhuma organização cadastrada ainda — peça pro administrador da Rede
-                  Impulso cadastrar a sua em /admin/catalogo.
+                  Nenhuma organização cadastrada ainda —{" "}
+                  <Link href="/suporte" style={{ textDecoration: "underline" }}>
+                    fale com a gente
+                  </Link>{" "}
+                  pra cadastrar a sua antes de criar sua conta de gestor.
                 </p>
               )}
             </div>
