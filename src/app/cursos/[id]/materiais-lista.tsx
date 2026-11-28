@@ -14,21 +14,19 @@ export function MateriaisLista({ materiais }: { materiais: Material[] }) {
   async function abrir(material: Material) {
     setAbrindo(material.id);
     setErro(null);
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase.storage
-        .from("curso-materiais")
-        .createSignedUrl(material.arquivo_url, 300);
-      if (error || !data) {
-        setErro("Não foi possível abrir esse material. Tente de novo.");
-        return;
-      }
-      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
-    } catch {
-      setErro("Sem conexão no momento. Tente de novo.");
-    } finally {
-      setAbrindo(null);
+    const supabase = createClient();
+    const { data, error } = await supabase.storage
+      .from("curso-materiais")
+      .createSignedUrl(material.arquivo_url, 300);
+    setAbrindo(null);
+    if (error || !data) {
+      // Antes, um erro aqui (ex.: arquivo apagado do bucket) não dava
+      // nenhum feedback — o botão só voltava ao normal, sem nada indicar
+      // que o material não abriu.
+      setErro("Não foi possível abrir esse material. Tente de novo.");
+      return;
     }
+    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
   }
 
   if (materiais.length === 0) {
