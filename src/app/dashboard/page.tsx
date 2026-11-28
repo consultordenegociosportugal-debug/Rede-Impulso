@@ -125,8 +125,6 @@ export default async function DashboardPage() {
   // retorno, comandas pendentes etc.), adaptado pro que existe aqui.
   const agora = new Date().getTime();
 
-  const visitasAguardandoConfirmacao = visitas.filter((v) => v.status === "solicitada").length;
-
   const ultimoContatoPorCliente = new Map<string, number>();
   for (const v of todasVisitas) {
     const instante = new Date(v.data_hora).getTime();
@@ -138,12 +136,12 @@ export default async function DashboardPage() {
     (ultimo) => agora - ultimo > DIAS_SEM_RETORNO * 24 * 60 * 60 * 1000,
   ).length;
 
+  // "Visitas aguardando confirmação" (status solicitada) existia aqui
+  // antes, mas nenhuma rota de agendamento atual cria visita com esse
+  // status — toda visita já nasce confirmada (ver /api/visitas/agendar
+  // e /api/publico/visitas/agendar). Ficava sempre em 0, ocupando um
+  // card de Pendências sem nunca significar nada de verdade.
   const PENDENCIAS = [
-    {
-      label: "Visitas aguardando confirmação",
-      valor: visitasAguardandoConfirmacao,
-      hint: "Pedidos de visita que ainda não foram confirmados.",
-    },
     {
       label: `Clientes sem retorno há mais de ${DIAS_SEM_RETORNO} dias`,
       valor: clientesSemRetorno,
@@ -197,7 +195,7 @@ export default async function DashboardPage() {
 
         <div className="mt-24">
           <h2 style={{ fontSize: 16, margin: "0 0 12px" }}>Pendências</h2>
-          <div className="grid grid-3">
+          <div className="grid grid-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
             {PENDENCIAS.map((p) => (
               <div key={p.label} className="card">
                 <div
