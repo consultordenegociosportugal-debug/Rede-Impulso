@@ -102,13 +102,19 @@ export async function POST(request: NextRequest) {
     }
 
     accessToken = renovado.access_token;
-    await supabase
+    const { error: erroSalvarToken } = await supabase
       .from("google_calendar_conexoes")
       .update({
         access_token: renovado.access_token,
         expira_em: calcularExpiracao(renovado.expires_in),
       })
       .eq("profile_id", user.id);
+    // Best-effort mesmo (o token renovado já está em memória e segue
+    // usado nesta chamada) — só loga pra não ficar sem nenhum rastro se
+    // o próximo sync tiver que renovar de novo sem necessidade.
+    if (erroSalvarToken) {
+      console.error("[google-calendar sync] falha ao salvar token renovado:", erroSalvarToken);
+    }
   }
 
   if (!accessToken) {
@@ -124,10 +130,16 @@ export async function POST(request: NextRequest) {
 
     const apagou = await apagarEvento(accessToken, calendarId, visita.google_event_id);
     if (apagou) {
-      await supabase
+      const { error: erroLimparEvento } = await supabase
         .from("visitas")
         .update({ google_event_id: null })
         .eq("id", visita.id);
+      // Evento já foi apagado de verdade no Google — se isto falhar, o
+      // badge "📅 na agenda" continua aparecendo no painel pra um evento
+      // que já não existe mais. Loga pra dar pra investigar se acontecer.
+      if (erroLimparEvento) {
+        console.error("[google-calendar sync] falha ao limpar google_event_id:", erroLimparEvento);
+      }
     }
 
     return NextResponse.json({ sincronizado: apagou });
