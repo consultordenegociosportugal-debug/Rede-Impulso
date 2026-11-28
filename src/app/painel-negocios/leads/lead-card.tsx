@@ -73,17 +73,33 @@ export function LeadCard({ lead, corretorId }: { lead: Lead; corretorId: string 
 
   async function marcarContatado() {
     setSalvando(true);
+    setErro(null);
     const supabase = createClient();
-    await supabase.from("leads").update({ status: "contatado", updated_at: new Date().toISOString() }).eq("id", lead.id);
+    const { error } = await supabase
+      .from("leads")
+      .update({ status: "contatado", updated_at: new Date().toISOString() })
+      .eq("id", lead.id);
     setSalvando(false);
+    if (error) {
+      setErro("Não foi possível atualizar o status. Tente de novo.");
+      return;
+    }
     router.refresh();
   }
 
   async function marcarPerdido() {
     setSalvando(true);
+    setErro(null);
     const supabase = createClient();
-    await supabase.from("leads").update({ status: "perdido", updated_at: new Date().toISOString() }).eq("id", lead.id);
+    const { error } = await supabase
+      .from("leads")
+      .update({ status: "perdido", updated_at: new Date().toISOString() })
+      .eq("id", lead.id);
     setSalvando(false);
+    if (error) {
+      setErro("Não foi possível atualizar o status. Tente de novo.");
+      return;
+    }
     router.refresh();
   }
 
@@ -137,13 +153,24 @@ export function LeadCard({ lead, corretorId }: { lead: Lead; corretorId: string 
         return;
       }
 
+      // A visita já foi criada de verdade (chamada acima) — esta é só a
+      // contabilidade do lead em si. Se falhar, a visita continua válida;
+      // só o card do lead fica com o status antigo até o corretor tentar
+      // de novo ou atualizar manualmente, então precisa avisar em vez de
+      // fechar o formulário como se nada tivesse acontecido.
       const supabase = createClient();
-      await supabase
+      const { error: erroStatusLead } = await supabase
         .from("leads")
         .update({ status: "agendado", visita_id: dados.visitaId, updated_at: new Date().toISOString() })
         .eq("id", lead.id);
 
       setSalvando(false);
+
+      if (erroStatusLead) {
+        setErro("Visita agendada, mas não foi possível atualizar o status do lead. Atualize a página e tente marcar de novo.");
+        return;
+      }
+
       setAgendando(false);
       router.refresh();
     } catch {
@@ -176,21 +203,24 @@ export function LeadCard({ lead, corretorId }: { lead: Lead; corretorId: string 
       </div>
 
       {podeAgir && !agendando && !convertendo && (
-        <div className="flex gap-8 mt-16" style={{ flexWrap: "wrap" }}>
-          {lead.status === "novo" && (
-            <button type="button" className="btn btn-outline btn-sm" onClick={marcarContatado} disabled={salvando}>
-              Marcar contatado
+        <div className="mt-16">
+          <div className="flex gap-8" style={{ flexWrap: "wrap" }}>
+            {lead.status === "novo" && (
+              <button type="button" className="btn btn-outline btn-sm" onClick={marcarContatado} disabled={salvando}>
+                Marcar contatado
+              </button>
+            )}
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setAgendando(true)}>
+              📅 Agendar visita
             </button>
-          )}
-          <button type="button" className="btn btn-outline btn-sm" onClick={() => setAgendando(true)}>
-            📅 Agendar visita
-          </button>
-          <button type="button" className="btn btn-primary btn-sm" onClick={() => setConvertendo(true)}>
-            ✓ Marcar convertido
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={marcarPerdido} disabled={salvando}>
-            Marcar perdido
-          </button>
+            <button type="button" className="btn btn-primary btn-sm" onClick={() => setConvertendo(true)}>
+              ✓ Marcar convertido
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={marcarPerdido} disabled={salvando}>
+              Marcar perdido
+            </button>
+          </div>
+          {erro && <p className="hint" style={{ color: "var(--coral)" }}>{erro}</p>}
         </div>
       )}
 
