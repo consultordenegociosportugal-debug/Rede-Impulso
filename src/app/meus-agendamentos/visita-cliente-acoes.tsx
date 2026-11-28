@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { hojeISO } from "@/lib/data";
+import { hojeISO, diasEntre } from "@/lib/data";
+
+type Modalidade = "presencial" | "video";
 
 // Cancelar a própria visita e, se quiser, já escolher outro horário com
 // o mesmo corretor — espelha VisitaAcoes (painel-negocios), que faz o
@@ -36,8 +38,13 @@ export function VisitaClienteAcoes({
   const [horarioNovo, setHorarioNovo] = useState<string | null>(null);
   const [horariosLivres, setHorariosLivres] = useState<string[]>([]);
   const [buscandoHorarios, setBuscandoHorarios] = useState(false);
+  const [modalidadeNova, setModalidadeNova] = useState<Modalidade>("presencial");
   const [novaConfirmacao, setNovaConfirmacao] = useState<string | null>(null);
   const [novaConfirmacaoSemWhatsapp, setNovaConfirmacaoSemWhatsapp] = useState(false);
+
+  // Mesma regra do formulário público de agendamento (agendar-publico-
+  // form.tsx): vídeo só faz sentido com antecedência de mais de um dia.
+  const podeSerVideo = diasEntre(hojeISO(), dataNova) > 1;
 
   // Mesmo motivo do painel do corretor: o componente não desmonta entre
   // visitas da lista (mesma key), então sem isso o status ficaria preso
@@ -116,7 +123,12 @@ export function VisitaClienteAcoes({
       const resposta = await fetch("/api/visitas/agendar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ corretor_id: corretorId, data: dataNova, horario: horarioNovo }),
+        body: JSON.stringify({
+          corretor_id: corretorId,
+          data: dataNova,
+          horario: horarioNovo,
+          modalidade: podeSerVideo ? modalidadeNova : "presencial",
+        }),
       });
       const dados = (await resposta.json().catch(() => ({}))) as {
         erro?: string;
@@ -197,6 +209,31 @@ export function VisitaClienteAcoes({
             onChange={(e) => setDataNova(e.target.value)}
           />
         </div>
+        {podeSerVideo && (
+          <div className="field" style={{ marginBottom: 8 }}>
+            <label className="hint" style={{ marginBottom: 4 }}>
+              Como vai ser a visita?
+            </label>
+            <div className="flex gap-8">
+              <button
+                type="button"
+                className={modalidadeNova === "presencial" ? "badge badge-primary" : "badge badge-outline"}
+                style={{ cursor: "pointer", border: "none" }}
+                onClick={() => setModalidadeNova("presencial")}
+              >
+                Presencial
+              </button>
+              <button
+                type="button"
+                className={modalidadeNova === "video" ? "badge badge-primary" : "badge badge-outline"}
+                style={{ cursor: "pointer", border: "none" }}
+                onClick={() => setModalidadeNova("video")}
+              >
+                📹 Por vídeo
+              </button>
+            </div>
+          </div>
+        )}
         {buscandoHorarios ? (
           <p className="hint">Buscando horários livres…</p>
         ) : horariosLivres.length > 0 ? (
