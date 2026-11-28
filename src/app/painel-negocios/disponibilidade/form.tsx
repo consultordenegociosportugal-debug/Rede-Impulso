@@ -47,6 +47,7 @@ export function DisponibilidadeForm({ janelasExistentes }: { janelasExistentes: 
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucesso, setSucesso] = useState(false);
+  const [semNenhumDiaAtivo, setSemNenhumDiaAtivo] = useState(false);
 
   function atualizar(dia: number, mudanca: Partial<LinhaDia>) {
     setDias((atuais) => ({ ...atuais, [dia]: { ...atuais[dia], ...mudanca } }));
@@ -149,6 +150,11 @@ export function DisponibilidadeForm({ janelasExistentes }: { janelasExistentes: 
 
     setSalvando(false);
     setSucesso(true);
+    // Sem isto, desmarcar todos os dias (de propósito ou sem querer) e
+    // salvar dava a mesma mensagem de sucesso genérica de sempre — nada
+    // avisava que isso significa ninguém mais conseguir agendar com
+    // esse corretor até ele notar e marcar algum dia de novo.
+    setSemNenhumDiaAtivo(ativos.length === 0);
   }
 
   return (
@@ -231,7 +237,13 @@ export function DisponibilidadeForm({ janelasExistentes }: { janelasExistentes: 
           {erro}
         </p>
       )}
-      {sucesso && (
+      {sucesso && semNenhumDiaAtivo && (
+        <p className="hint" style={{ color: "var(--amber)", marginTop: 12 }}>
+          ⚠️ Disponibilidade salva, mas sem nenhum dia marcado — ninguém vai
+          conseguir agendar com você até você marcar pelo menos um horário.
+        </p>
+      )}
+      {sucesso && !semNenhumDiaAtivo && (
         <p className="hint" style={{ color: "var(--primary)", marginTop: 12 }}>
           Disponibilidade salva.
         </p>
