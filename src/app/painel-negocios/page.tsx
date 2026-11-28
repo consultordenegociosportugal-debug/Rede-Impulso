@@ -306,7 +306,7 @@ export default async function PainelNegociosPage({
                           “{mensagem.texto}”
                         </p>
                       </div>
-                      <MensagemClienteAcao mensagemId={mensagem.id} />
+                      <MensagemClienteAcao mensagemId={mensagem.id} recebidaEm={mensagem.recebida_em} />
                     </div>
                   </div>
                 );
