@@ -247,7 +247,7 @@ export function VincularOrganizacao({
           </button>
         </div>
       ) : organizacoes.length === 0 ? (
-        <p className="hint">Nenhuma imobiliária/construtora cadastrada ainda na sua região.</p>
+        <p className="hint">Nenhuma imobiliária/construtora cadastrada ainda no catálogo.</p>
       ) : (
         <div className="field">
           <label htmlFor="organizacao-select">Pedir vínculo com</label>
