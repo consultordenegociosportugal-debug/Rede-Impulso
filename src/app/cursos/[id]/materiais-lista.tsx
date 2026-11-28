@@ -9,15 +9,26 @@ type Material = { id: string; titulo: string; arquivo_url: string };
 // minutos) em vez de guardar/mostrar uma URL permanente.
 export function MateriaisLista({ materiais }: { materiais: Material[] }) {
   const [abrindo, setAbrindo] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
 
   async function abrir(material: Material) {
     setAbrindo(material.id);
-    const supabase = createClient();
-    const { data, error } = await supabase.storage
-      .from("curso-materiais")
-      .createSignedUrl(material.arquivo_url, 300);
-    setAbrindo(null);
-    if (!error && data) window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    setErro(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.storage
+        .from("curso-materiais")
+        .createSignedUrl(material.arquivo_url, 300);
+      if (error || !data) {
+        setErro("Não foi possível abrir esse material. Tente de novo.");
+        return;
+      }
+      window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    } catch {
+      setErro("Sem conexão no momento. Tente de novo.");
+    } finally {
+      setAbrindo(null);
+    }
   }
 
   if (materiais.length === 0) {
@@ -41,6 +52,11 @@ export function MateriaisLista({ materiais }: { materiais: Material[] }) {
           </div>
         </div>
       ))}
+      {erro && (
+        <p className="hint" style={{ color: "var(--coral)" }}>
+          {erro}
+        </p>
+      )}
     </div>
   );
 }
