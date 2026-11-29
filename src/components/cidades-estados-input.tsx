@@ -70,6 +70,7 @@ export function CidadesEstadosInput({
   const [sugestoesMunicipio, setSugestoesMunicipio] = useState<Municipio[]>([]);
   const [sugestoesEstado, setSugestoesEstado] = useState<Estado[]>([]);
   const [aberto, setAberto] = useState(false);
+  const [semResultado, setSemResultado] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -108,6 +109,7 @@ export function CidadesEstadosInput({
     }
     onChange([...value, limpo]);
     setTexto("");
+    setSemResultado(false);
     setSugestoesMunicipio([]);
     setSugestoesEstado([]);
   }
@@ -133,7 +135,15 @@ export function CidadesEstadosInput({
           : sugestoesEstado[0] != null
             ? formatarEstado(sugestoesEstado[0])
             : null;
-      if (primeiraSugestao) adicionar(primeiraSugestao);
+      if (primeiraSugestao) {
+        adicionar(primeiraSugestao);
+      } else if (texto.trim()) {
+        // Sem isto, digitar algo que o IBGE não reconhece e apertar
+        // Enter não fazia NADA — sem erro, sem adicionar, e o Enter
+        // nem avançava o formulário (bloqueado acima) — parecia ter
+        // travado.
+        setSemResultado(true);
+      }
     } else if (e.key === "Backspace" && !texto && value.length > 0) {
       remover(value[value.length - 1]);
     }
@@ -156,7 +166,10 @@ export function CidadesEstadosInput({
           id={id}
           type="text"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => {
+            setTexto(e.target.value);
+            setSemResultado(false);
+          }}
           onKeyDown={handleKeyDown}
           onFocus={() => setAberto(true)}
           onBlur={() => {
@@ -165,6 +178,11 @@ export function CidadesEstadosInput({
           placeholder={value.length === 0 ? placeholder : "Adicionar outra…"}
         />
       </div>
+      {semResultado && (
+        <p className="hint" style={{ color: "var(--coral)", margin: "4px 0 0" }}>
+          Nenhuma cidade ou estado encontrado com esse nome — escolha uma opção da lista.
+        </p>
+      )}
       {aberto && temSugestoes && (
         <div className="tags-suggestions">
           {sugestoesMunicipio.map((m) => (
