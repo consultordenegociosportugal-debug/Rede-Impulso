@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Passo = { titulo: string; detalhe: string };
 
@@ -52,6 +52,16 @@ const PASSOS_IPHONE: Passo[] = [
 
 export function InstalarTabs() {
   const [sistema, setSistema] = useState<"android" | "iphone">("android");
+
+  // Sem isto, quem acessa de um iPhone sempre via o passo a passo de
+  // Android primeiro (padrão fixo) e precisava notar e trocar a aba —
+  // só detecta o aparelho de quem está vendo, nunca sobrescreve uma
+  // escolha manual feita depois.
+  useEffect(() => {
+    const ehIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    if (ehIOS) setSistema("iphone");
+  }, []);
+
   const passos = sistema === "android" ? PASSOS_ANDROID : PASSOS_IPHONE;
 
   return (
