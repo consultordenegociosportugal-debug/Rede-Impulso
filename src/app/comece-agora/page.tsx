@@ -19,7 +19,7 @@ export default async function ComeceAgoraPage() {
           <h1>Como você vai usar a Rede Impulso?</h1>
           <p className={styles.lead}>
             Escolha a opção que melhor te descreve. Cadastro, agendamento e lembrete por
-            e-mail são sempre grátis — sem cartão, sem prazo pra acabar.
+            WhatsApp são sempre grátis — sem cartão, sem prazo pra acabar.
           </p>
           <p className="hint">
             Já tem conta?{" "}
@@ -59,9 +59,10 @@ export default async function ComeceAgoraPage() {
             </div>
             <div className="card">
               <div style={{ fontSize: 20 }}>3️⃣</div>
-              <strong style={{ fontSize: 14.5 }}>Configure e agende</strong>
+              <strong style={{ fontSize: 14.5 }}>Receba agendamentos</strong>
               <p className="hint" style={{ marginBottom: 0 }}>
-                Defina sua disponibilidade e comece a receber agendamentos confirmados.
+                O cliente escolhe um horário livre e a visita já nasce confirmada — avisamos
+                você e ele por WhatsApp, sem precisar confirmar manualmente.
               </p>
             </div>
           </div>

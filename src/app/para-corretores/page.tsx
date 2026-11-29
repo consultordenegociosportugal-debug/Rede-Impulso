@@ -8,7 +8,7 @@ import styles from "./page.module.css";
 export const metadata = {
   title: "Para corretores | Rede Impulso",
   description:
-    "Agenda com disponibilidade real, cadastro de cliente sem login, lembrete automático por e-mail e selo profissional depois do 1º negócio.",
+    "Agenda com disponibilidade real, cadastro de cliente sem login, lembrete automático por WhatsApp e selo profissional depois do 1º negócio.",
 };
 
 const BENEFICIOS = [
@@ -26,7 +26,7 @@ const BENEFICIOS = [
   },
   {
     icone: "🔔",
-    titulo: "Lembrete automático por e-mail",
+    titulo: "Lembrete automático por WhatsApp",
     texto:
       "Um aviso chega pro cliente e pra você antes de cada visita confirmada — ninguém esquece, ninguém fica esperando à toa.",
   },
