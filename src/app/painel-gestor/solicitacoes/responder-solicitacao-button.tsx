@@ -15,11 +15,18 @@ export function ResponderSolicitacaoButtons({ solicitacaoId }: { solicitacaoId: 
     // Via API, não direto no Supabase — a rota também avisa o
     // solicitante por WhatsApp (telefone dele e o token da Meta nunca
     // podem ir pro navegador).
-    const resposta = await fetch("/api/solicitacoes-vinculo/responder", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ solicitacao_id: solicitacaoId, aprovar }),
-    });
+    let resposta: Response;
+    try {
+      resposta = await fetch("/api/solicitacoes-vinculo/responder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ solicitacao_id: solicitacaoId, aprovar }),
+      });
+    } catch {
+      setEnviando(null);
+      setErro("Sem conexão no momento. Tente de novo.");
+      return;
+    }
 
     setEnviando(null);
 
