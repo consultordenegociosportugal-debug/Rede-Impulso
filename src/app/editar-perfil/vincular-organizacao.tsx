@@ -97,11 +97,18 @@ export function VincularOrganizacao({
     // Via API, não direto no Supabase — a rota também avisa os
     // gestores da organização por WhatsApp (telefone deles e o token
     // da Meta nunca podem ir pro navegador).
-    const resposta = await fetch("/api/solicitacoes-vinculo", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organizacao_catalogo_id: novoId, tipo: "corretor" }),
-    });
+    let resposta: Response;
+    try {
+      resposta = await fetch("/api/solicitacoes-vinculo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ organizacao_catalogo_id: novoId, tipo: "corretor" }),
+      });
+    } catch {
+      setSalvando(false);
+      setErro("Sem conexão no momento. Tente de novo.");
+      return;
+    }
     const corpo = await resposta.json().catch(() => ({}));
 
     setSalvando(false);
@@ -160,11 +167,18 @@ export function VincularOrganizacao({
     setErro(null);
     setMensagem(null);
 
-    const resposta = await fetch("/api/solicitacoes-vinculo", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ organizacao_catalogo_id: organizacaoId, tipo: "gestor" }),
-    });
+    let resposta: Response;
+    try {
+      resposta = await fetch("/api/solicitacoes-vinculo", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ organizacao_catalogo_id: organizacaoId, tipo: "gestor" }),
+      });
+    } catch {
+      setSalvando(false);
+      setErro("Sem conexão no momento. Tente de novo.");
+      return;
+    }
     const corpo = await resposta.json().catch(() => ({}));
 
     setSalvando(false);

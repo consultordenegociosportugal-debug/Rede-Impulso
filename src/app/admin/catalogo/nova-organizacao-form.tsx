@@ -121,11 +121,17 @@ export function NovaOrganizacaoForm({ cidades }: { cidades: Cidade[] }) {
     // cálculo de distância do link público funcionar — isso só roda no
     // servidor (migração 0097, src/lib/geocodificar.ts).
     if (endereco.trim()) {
-      await fetch("/api/admin/organizacoes/salvar-endereco", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ organizacaoId: nova.id, endereco: endereco.trim() }),
-      });
+      // Best-effort: a organização já foi criada acima: uma falha aqui
+      // (inclusive de rede) não pode travar o restante do fluxo.
+      try {
+        await fetch("/api/admin/organizacoes/salvar-endereco", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ organizacaoId: nova.id, endereco: endereco.trim() }),
+        });
+      } catch {
+        // ignorado — segue o mesmo padrão best-effort do resto do app
+      }
     }
 
     setEnviando(false);
