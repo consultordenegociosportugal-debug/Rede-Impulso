@@ -19,7 +19,6 @@ import { ICONE_STATUS_VISITA } from "@/lib/status-visita";
 const PAPEIS_COM_PAINEL = ["corretor"];
 
 const STATUS_VISITA: Record<string, { label: string; className: string }> = {
-  solicitada: { label: "Aguardando você", className: "badge-amber" },
   confirmada: { label: "Confirmada", className: "badge-primary" },
   cancelada: { label: "Cancelada", className: "badge-outline" },
   realizada: { label: "Realizada", className: "badge-primary" },
