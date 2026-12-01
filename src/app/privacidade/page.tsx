@@ -60,7 +60,7 @@ export default function PrivacidadePage() {
             <ul>
               <li>Criar e manter sua conta</li>
               <li>Conectar clientes a corretores e corretores à construtora/imobiliária que os gerencia</li>
-              <li>Viabilizar o agendamento direto de visitas e seus lembretes por e-mail</li>
+              <li>Viabilizar o agendamento direto de visitas e seus lembretes por e-mail e WhatsApp</li>
               <li>Calcular métricas de atendimento para o gestor da organização do corretor</li>
               <li>Processar matrículas em cursos</li>
               <li>Cumprir obrigações legais e prevenir fraude</li>
@@ -77,9 +77,11 @@ export default function PrivacidadePage() {
               dados de contato dos clientes. Documentos de verificação
               enviados por corretores são vistos apenas pela equipe de
               administração da Rede Impulso. Não vendemos dados pessoais a
-              terceiros. Pagamentos de cursos são processados por um provedor
-              externo (Mercado Pago), sujeito à política de privacidade
-              própria dele.
+              terceiros. Seu telefone é compartilhado com a Meta (WhatsApp
+              Business) para o envio de confirmações, lembretes e avisos de
+              cancelamento de visita. Pagamentos de cursos são processados
+              por um provedor externo (Mercado Pago), sujeito à política de
+              privacidade própria dele.
             </p>
 
             <h2 style={{ fontSize: 18, marginTop: 28 }}>
