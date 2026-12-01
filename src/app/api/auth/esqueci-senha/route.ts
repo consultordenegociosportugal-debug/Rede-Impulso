@@ -58,14 +58,15 @@ export async function POST(request: NextRequest) {
 
   // Freio contra reenvio em sequência (e contra usar a rota pra encher a
   // caixa de alguém): generateLink grava recovery_sent_at no usuário.
+  // Responde "ok" em silêncio em vez de um erro 429 distinto — um erro só
+  // nesse caso revelaria que o e-mail tem conta (a mesma requisição pra um
+  // e-mail inexistente nunca cai aqui), quebrando o "resposta sempre
+  // igual" que é o objetivo desta rota.
   if (perfil) {
     const { data: usuario } = await admin.auth.admin.getUserById(perfil.id);
     const ultimoEnvio = usuario.user?.recovery_sent_at;
     if (ultimoEnvio && Date.now() - new Date(ultimoEnvio).getTime() < INTERVALO_MINIMO_MS) {
-      return NextResponse.json(
-        { erro: "Acabamos de enviar um link. Aguarde 1 minuto antes de pedir outro." },
-        { status: 429 },
-      );
+      return NextResponse.json({ ok: true });
     }
   }
 
