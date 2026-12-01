@@ -15,7 +15,6 @@ type VisitaRow = {
 };
 
 const STATUS_VISITA: Record<string, { label: string; className: string }> = {
-  solicitada: { label: "Aguardando você", className: "badge-amber" },
   confirmada: { label: "Confirmada", className: "badge-primary" },
   realizada: { label: "Realizada", className: "badge-primary" },
   nao_compareceu: { label: "Não apareceu", className: "badge-coral" },
