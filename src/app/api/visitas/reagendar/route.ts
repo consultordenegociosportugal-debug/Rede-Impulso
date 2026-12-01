@@ -11,6 +11,7 @@ type VisitaCancelada = {
   comprador_id: string | null;
   cliente_avulso_id: string | null;
   observacoes: string | null;
+  modalidade: "presencial" | "video";
   comprador: { nome: string; email: string | null; telefone: string | null } | null;
   cliente_avulso: { nome: string; email: string | null; telefone: string | null } | null;
 };
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
   const { data: visitaData, error: erroBusca } = await supabase
     .from("visitas")
     .select(
-      "id, corretor_id, status, comprador_id, cliente_avulso_id, observacoes, comprador:comprador_id(nome, email, telefone), cliente_avulso:cliente_avulso_id(nome, email, telefone)",
+      "id, corretor_id, status, comprador_id, cliente_avulso_id, observacoes, modalidade, comprador:comprador_id(nome, email, telefone), cliente_avulso:cliente_avulso_id(nome, email, telefone)",
     )
     .eq("id", visitaId)
     .single();
@@ -98,6 +99,7 @@ export async function POST(request: NextRequest) {
       data_hora: `${data}T${horario}:00-03:00`,
       status: "confirmada",
       observacoes: visita.observacoes,
+      modalidade: visita.modalidade,
     })
     .select("id, data_hora")
     .single();
@@ -125,6 +127,7 @@ export async function POST(request: NextRequest) {
       clienteTelefone: interessado.telefone,
       corretorId: visita.corretor_id,
       dataHoraIso: novaVisita.data_hora,
+      modalidade: visita.modalidade,
     }));
   }
 
