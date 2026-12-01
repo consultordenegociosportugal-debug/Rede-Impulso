@@ -80,8 +80,12 @@ export async function GET(request: NextRequest) {
     const nomeContraparte = (papel: "interessado" | "responsavel") =>
       papel === "interessado" ? visita.corretor?.nome ?? "o corretor" : interessado?.nome ?? "o cliente";
 
+    // Cliente avulso costuma só ter telefone (e-mail é opcional no
+    // cadastro) — exigir e-mail aqui deixava esse contato de fora da
+    // lista inteira, inclusive do lembrete por WhatsApp, que não
+    // depende de e-mail nenhum.
     const destinatarios = [
-      interessado?.email
+      interessado?.email || interessado?.telefone
         ? {
             email: interessado.email,
             telefone: interessado.telefone,
@@ -89,7 +93,7 @@ export async function GET(request: NextRequest) {
             papel: "interessado" as const,
           }
         : null,
-      visita.corretor?.email
+      visita.corretor?.email || visita.corretor?.telefone
         ? {
             email: visita.corretor.email,
             telefone: visita.corretor.telefone,
@@ -98,7 +102,7 @@ export async function GET(request: NextRequest) {
           }
         : null,
     ].filter(Boolean) as {
-      email: string;
+      email: string | null;
       telefone: string | null;
       nome: string;
       papel: "interessado" | "responsavel";
@@ -112,24 +116,26 @@ export async function GET(request: NextRequest) {
     let idMensagemCliente: string | null = null;
 
     for (const dest of destinatarios) {
-      try {
-        const { error } = await resend.emails.send({
-          from: EMAIL_REMETENTE,
-          to: dest.email,
-          subject: `Lembrete: visita hoje às ${hora}`,
-          html: `
-            <p>Olá, ${escaparHtml(dest.nome)}.</p>
-            <p>${
-              dest.papel === "interessado"
-                ? `Sua visita com <strong>${escaparHtml(nomeContraparte("interessado"))}</strong> está confirmada para <strong>${quando}</strong>.`
-                : `Você tem uma visita confirmada com <strong>${escaparHtml(nomeContraparte("responsavel"))}</strong> às <strong>${quando}</strong>.`
-            }</p>
-            ${rodapeTransacionalHtml()}
-          `,
-        });
-        if (error) falhouAlguma = true;
-      } catch {
-        falhouAlguma = true;
+      if (dest.email) {
+        try {
+          const { error } = await resend.emails.send({
+            from: EMAIL_REMETENTE,
+            to: dest.email,
+            subject: `Lembrete: visita hoje às ${hora}`,
+            html: `
+              <p>Olá, ${escaparHtml(dest.nome)}.</p>
+              <p>${
+                dest.papel === "interessado"
+                  ? `Sua visita com <strong>${escaparHtml(nomeContraparte("interessado"))}</strong> está confirmada para <strong>${quando}</strong>.`
+                  : `Você tem uma visita confirmada com <strong>${escaparHtml(nomeContraparte("responsavel"))}</strong> às <strong>${quando}</strong>.`
+              }</p>
+              ${rodapeTransacionalHtml()}
+            `,
+          });
+          if (error) falhouAlguma = true;
+        } catch {
+          falhouAlguma = true;
+        }
       }
 
       if (dest.telefone) {
