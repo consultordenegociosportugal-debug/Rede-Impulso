@@ -138,43 +138,63 @@ export type EventoVisita = {
   descricao: string;
   inicio: Date;
   duracaoMinutos?: number;
+  /**
+   * Pede um link de Google Meet junto com o evento — visita por vídeo
+   * (migração 0105). Só o Calendar sabe gerar isso (conferenceDataVersion=1);
+   * não existe chamada separada pra "criar uma sala de vídeo".
+   */
+  comMeet?: boolean;
 };
 
+export type EventoCriado = { eventId: string; linkVideo: string | null };
+
 /**
- * Cria o evento e devolve o id. Null em qualquer falha — quem chama
- * trata isso como "visita existe, só não sincronizou".
+ * Cria o evento e devolve o id (e o link do Meet, se pedido). Null em
+ * qualquer falha — quem chama trata isso como "visita existe, só não
+ * sincronizou".
  */
 export async function criarEvento(
   accessToken: string,
   calendarId: string,
   evento: EventoVisita,
-): Promise<string | null> {
+): Promise<EventoCriado | null> {
   const fim = new Date(
     evento.inicio.getTime() +
       (evento.duracaoMinutos ?? DURACAO_VISITA_MINUTOS) * 60 * 1000,
   );
 
+  const url = new URL(`${CALENDAR_API}/${encodeURIComponent(calendarId)}/events`);
+  if (evento.comMeet) url.searchParams.set("conferenceDataVersion", "1");
+
   try {
-    const resposta = await fetch(
-      `${CALENDAR_API}/${encodeURIComponent(calendarId)}/events`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          summary: evento.titulo,
-          description: evento.descricao,
-          start: { dateTime: evento.inicio.toISOString(), timeZone: FUSO },
-          end: { dateTime: fim.toISOString(), timeZone: FUSO },
-        }),
+    const resposta = await fetch(url.toString(), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
       },
-    );
+      body: JSON.stringify({
+        summary: evento.titulo,
+        description: evento.descricao,
+        start: { dateTime: evento.inicio.toISOString(), timeZone: FUSO },
+        end: { dateTime: fim.toISOString(), timeZone: FUSO },
+        ...(evento.comMeet
+          ? {
+              conferenceData: {
+                createRequest: {
+                  requestId: crypto.randomUUID(),
+                  conferenceSolutionKey: { type: "hangoutsMeet" },
+                },
+              },
+            }
+          : {}),
+      }),
+    });
 
     if (!resposta.ok) return null;
-    const dados = (await resposta.json()) as { id?: string };
-    return dados.id ?? null;
+    const dados = (await resposta.json()) as { id?: string; hangoutLink?: string };
+    if (!dados.id) return null;
+    return { eventId: dados.id, linkVideo: dados.hangoutLink ?? null };
   } catch {
     return null;
   }

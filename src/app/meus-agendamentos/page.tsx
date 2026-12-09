@@ -27,6 +27,7 @@ type VisitaRow = {
   status: string;
   corretor_id: string;
   modalidade: string;
+  video_link: string | null;
   corretor: { nome: string; telefone: string | null } | null;
 };
 
@@ -86,9 +87,19 @@ function ListaVisitas({
                 </div>
               </div>
               <div className="flex gap-8 items-center">
-                {v.modalidade === "video" && (
-                  <span className="badge badge-outline">📹 vídeo</span>
-                )}
+                {v.modalidade === "video" &&
+                  (v.video_link ? (
+                    <a
+                      href={v.video_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="badge badge-primary"
+                    >
+                      📹 Entrar na chamada
+                    </a>
+                  ) : (
+                    <span className="badge badge-outline">📹 vídeo</span>
+                  ))}
                 <span className={`badge ${badge.className}`}>
                   {ICONE_STATUS_VISITA[v.status] ?? ""} {badge.label}
                 </span>
@@ -124,7 +135,7 @@ export default async function MeusAgendamentosPage() {
 
   const { data: dadosFuturas } = await supabase
     .from("visitas")
-    .select("id, data_hora, status, corretor_id, modalidade, corretor:corretor_id(nome, telefone)")
+    .select("id, data_hora, status, corretor_id, modalidade, video_link, corretor:corretor_id(nome, telefone)")
     .eq("comprador_id", user.id)
     .gte("data_hora", agora)
     .order("data_hora", { ascending: true });
@@ -132,7 +143,7 @@ export default async function MeusAgendamentosPage() {
 
   const { data: dadosPassadas } = await supabase
     .from("visitas")
-    .select("id, data_hora, status, corretor_id, modalidade, corretor:corretor_id(nome, telefone)")
+    .select("id, data_hora, status, corretor_id, modalidade, video_link, corretor:corretor_id(nome, telefone)")
     .eq("comprador_id", user.id)
     .lt("data_hora", agora)
     .order("data_hora", { ascending: false })

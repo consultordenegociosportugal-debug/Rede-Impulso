@@ -70,7 +70,7 @@ async function removerEventoDoCorretor(visita: VisitaCancelamento) {
     const calendarId = (conexao.calendar_id as string | null) ?? "primary";
     const apagou = await apagarEvento(accessToken, calendarId, visita.google_event_id);
     if (apagou) {
-      await admin.from("visitas").update({ google_event_id: null }).eq("id", visita.id);
+      await admin.from("visitas").update({ google_event_id: null, video_link: null }).eq("id", visita.id);
     }
   } catch {
     // Best-effort — a visita já está cancelada no banco, isso não pode

@@ -22,6 +22,7 @@ type VisitaSync = {
   data_hora: string;
   observacoes: string | null;
   google_event_id: string | null;
+  modalidade: "presencial" | "video";
   comprador: { nome: string; telefone: string | null; email: string | null } | null;
   cliente_avulso: { nome: string; telefone: string | null; email: string | null } | null;
 };
@@ -65,7 +66,7 @@ export async function POST(request: NextRequest) {
   const { data } = await supabase
     .from("visitas")
     .select(
-      "id, corretor_id, data_hora, observacoes, google_event_id, comprador:comprador_id(nome, telefone, email), cliente_avulso:cliente_avulso_id(nome, telefone, email)",
+      "id, corretor_id, data_hora, observacoes, google_event_id, modalidade, comprador:comprador_id(nome, telefone, email), cliente_avulso:cliente_avulso_id(nome, telefone, email)",
     )
     .eq("id", visitaId)
     .maybeSingle();
@@ -132,7 +133,7 @@ export async function POST(request: NextRequest) {
     if (apagou) {
       const { error: erroLimparEvento } = await supabase
         .from("visitas")
-        .update({ google_event_id: null })
+        .update({ google_event_id: null, video_link: null })
         .eq("id", visita.id);
       // Evento já foi apagado de verdade no Google — se isto falhar, o
       // badge "📅 na agenda" continua aparecendo no painel pra um evento
@@ -168,20 +169,21 @@ export async function POST(request: NextRequest) {
     .filter(Boolean)
     .join("\n");
 
-  const eventId = await criarEvento(accessToken, calendarId, {
+  const criado = await criarEvento(accessToken, calendarId, {
     titulo: `Visita${interessado?.nome ? ` — ${interessado.nome}` : ""}`,
     descricao,
     inicio: new Date(visita.data_hora),
+    comMeet: visita.modalidade === "video",
   });
 
-  if (!eventId) {
+  if (!criado) {
     return NextResponse.json({ sincronizado: false, motivo: "falha_google" });
   }
 
   await supabase
     .from("visitas")
-    .update({ google_event_id: eventId })
+    .update({ google_event_id: criado.eventId, video_link: criado.linkVideo })
     .eq("id", visita.id);
 
-  return NextResponse.json({ sincronizado: true });
+  return NextResponse.json({ sincronizado: true, linkVideo: criado.linkVideo });
 }
