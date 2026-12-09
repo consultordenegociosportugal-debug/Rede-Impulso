@@ -163,7 +163,11 @@ export default async function MeusAgendamentosPage() {
         {passadas.length > 0 && (
           <section className="mt-24">
             <h2 style={{ fontSize: 18, margin: "0 0 12px" }}>Anteriores</h2>
-            <ListaVisitas visitas={passadas} vazio="Nenhuma visita anterior." />
+            {/* comAcoes também aqui: uma visita passada que o corretor nunca
+                marcou como realizada/não-compareceu continua "confirmada"
+                pra sempre, e sem isso o cliente não tinha nenhum jeito de
+                reportar que o corretor não apareceu (ver VisitaClienteAcoes). */}
+            <ListaVisitas visitas={passadas} vazio="Nenhuma visita anterior." comAcoes />
           </section>
         )}
       </div>

@@ -30,6 +30,7 @@ export function VisitaClienteAcoes({
 
   const [cancelando, setCancelando] = useState(false);
   const [motivoCancelamento, setMotivoCancelamento] = useState("");
+  const [reportandoNoShow, setReportandoNoShow] = useState(false);
 
   const [avisoPendente, setAvisoPendente] = useState<string | null>(null);
 
@@ -75,14 +76,17 @@ export function VisitaClienteAcoes({
     };
   }, [reagendando, corretorId, dataNova]);
 
-  async function cancelar() {
+  async function cancelar(motivoForcado?: string) {
     setSalvando(true);
     setErro(null);
     try {
       const resposta = await fetch("/api/visitas/cancelar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ visita_id: visitaId, motivo: motivoCancelamento.trim() || undefined }),
+        body: JSON.stringify({
+          visita_id: visitaId,
+          motivo: motivoForcado ?? (motivoCancelamento.trim() || undefined),
+        }),
       });
       const dados = (await resposta.json().catch(() => ({}))) as {
         erro?: string;
@@ -280,12 +284,60 @@ export function VisitaClienteAcoes({
     );
   }
 
-  // Só solicitada/confirmada chegam aqui. Uma visita já passada que o
-  // corretor ainda não marcou como realizada/não-compareceu não tem
-  // mais sentido cancelar — por isso o botão só aparece pra quem está
-  // no futuro.
+  // Só solicitada/confirmada chegam aqui. Visita no futuro: cancelar
+  // continua fazendo sentido (ver abaixo). Visita já passada e ainda
+  // "confirmada": o corretor nunca marcou o que aconteceu — pedido real
+  // relatado até em concorrente (corretor que não aparece à visita e o
+  // cliente não tem jeito nenhum de registrar isso). Dá ao cliente uma
+  // saída: reportar que o corretor não apareceu, que usa a MESMA rota
+  // de cancelamento (RLS da migração 0080 já permite o comprador
+  // cancelar a qualquer momento, sem checagem de horário) — só com um
+  // motivo fixo em vez do texto livre do cancelamento comum.
   const jaPassou = new Date(dataHora).getTime() < Date.now();
-  if (jaPassou) return null;
+
+  if (jaPassou) {
+    if (statusAtual !== "confirmada") return null;
+
+    if (reportandoNoShow) {
+      return (
+        <div className="card" style={{ padding: 12, minWidth: 240 }}>
+          <p className="hint" style={{ marginBottom: 8 }}>
+            Isso vai cancelar a visita e avisar {corretorNome} por e-mail/WhatsApp.
+            Tem certeza que ele não apareceu?
+          </p>
+          <div className="flex gap-8">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => cancelar("O corretor não apareceu na visita.")}
+              disabled={salvando}
+            >
+              {salvando ? "Registrando…" : "Sim, não apareceu"}
+            </button>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setReportandoNoShow(false)}
+              disabled={salvando}
+            >
+              Voltar
+            </button>
+          </div>
+          {erro && (
+            <p className="hint" style={{ color: "var(--coral)", marginBottom: 0 }}>
+              {erro}
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    return (
+      <button type="button" className="btn btn-ghost btn-sm" onClick={() => setReportandoNoShow(true)}>
+        O corretor não apareceu?
+      </button>
+    );
+  }
 
   if (cancelando) {
     return (
@@ -312,7 +364,7 @@ export function VisitaClienteAcoes({
           <button
             type="button"
             className="btn btn-primary btn-sm"
-            onClick={cancelar}
+            onClick={() => cancelar()}
             disabled={salvando}
           >
             {salvando ? "Cancelando…" : "Cancelar visita"}
