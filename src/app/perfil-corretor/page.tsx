@@ -120,7 +120,7 @@ export default async function PerfilCorretorPage({
   );
 
   const STATS = [
-    { num: String(cp.total_negocios), label: "Negócios no total" },
+    { num: String(cp.total_negocios), label: "Visitas realizadas" },
     { num: cp.estrelas.toFixed(1), label: "Avaliação média" },
     {
       num: anos < 1 ? "novo" : `${anos} ano${anos > 1 ? "s" : ""}`,
