@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { TelefoneComPaisInput } from "@/components/telefone-com-pais-input";
 import { hojeISO, diasEntre } from "@/lib/data";
 import { DistanciaAteEndereco } from "./distancia-ate-endereco";
+import { ListaEsperaForm } from "./lista-espera-form";
 
 type Status = "preenchendo" | "enviando" | "sucesso";
 type Modalidade = "presencial" | "video";
@@ -221,7 +222,12 @@ export function AgendarPublicoForm({
           </div>
         </div>
       ) : (
-        <p className="hint">Nenhum horário livre nesse dia — tente outra data.</p>
+        <>
+          <p className="hint">Nenhum horário livre nesse dia — tente outra data.</p>
+          {nome.trim() && (
+            <ListaEsperaForm modo="publico" corretorId={corretorId} data={data} nome={nome} telefone={telefone} />
+          )}
+        </>
       )}
 
       {erro && (

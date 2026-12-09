@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { avisarCancelamento } from "@/lib/avisar-cancelamento";
+import { avisarListaEspera } from "@/lib/avisar-lista-espera";
 import { enviarPushParaCorretor } from "@/lib/push";
 import {
   lerConfig,
@@ -179,6 +180,12 @@ export async function POST(request: NextRequest) {
   // sincronizar a agenda. Quem cancelou não precisa ser avisado — só a
   // outra ponta.
   await removerEventoDoCorretor(visita);
+
+  // Independe de quem cancelou — qualquer cancelamento libera uma vaga
+  // naquele dia pra quem estiver na lista de espera (migração 0104).
+  if (visita.corretor) {
+    await avisarListaEspera(visita.corretor_id, visita.corretor.nome, visita.data_hora);
+  }
 
   let precisaAvisarManualmente = false;
   if (souComprador) {

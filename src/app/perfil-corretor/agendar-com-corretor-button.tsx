@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { hojeISO, diasEntre } from "@/lib/data";
+import { ListaEsperaForm } from "@/components/lista-espera-form";
 
 type Modalidade = "presencial" | "video";
 
@@ -207,7 +208,10 @@ export function AgendarComCorretorButton({
           </div>
         </div>
       ) : (
-        <p className="hint">Nenhum horário livre nesse dia — tente outra data.</p>
+        <>
+          <p className="hint">Nenhum horário livre nesse dia — tente outra data.</p>
+          <ListaEsperaForm modo="autenticado" corretorId={corretorId} data={data} />
+        </>
       )}
 
       <div className="field">
