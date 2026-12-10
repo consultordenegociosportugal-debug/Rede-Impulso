@@ -54,6 +54,16 @@ type MensagemClienteRow = {
   telefone: string;
   texto: string;
   recebida_em: string;
+  intencao_detectada: string | null;
+  resumo_ia: string | null;
+};
+
+// Só nas duas intenções que pedem atenção mais rápida — ver
+// src/lib/interpretar-mensagem-cliente.ts. Classificação, nunca ação
+// automática: o corretor sempre decide e age por conta própria.
+const SELO_INTENCAO: Record<string, { label: string; className: string }> = {
+  remarcar: { label: "🔁 Parece pedido de remarcação", className: "badge-amber" },
+  cancelar: { label: "❌ Parece pedido de cancelamento", className: "badge-coral" },
 };
 
 type VisitaRow = {
@@ -155,7 +165,7 @@ export default async function PainelNegociosPage({
   // sem o corretor nunca ficar sabendo.
   const { data: dadosMensagens } = await supabase
     .from("mensagens_cliente")
-    .select("id, nome_cliente, telefone, texto, recebida_em")
+    .select("id, nome_cliente, telefone, texto, recebida_em, intencao_detectada, resumo_ia")
     .eq("corretor_id", user.id)
     .is("lida_em", null)
     .order("recebida_em", { ascending: false });
@@ -302,6 +312,14 @@ export default async function PainelNegociosPage({
                             </>
                           )}
                         </div>
+                        {mensagem.intencao_detectada && SELO_INTENCAO[mensagem.intencao_detectada] && (
+                          <span
+                            className={`badge ${SELO_INTENCAO[mensagem.intencao_detectada].className}`}
+                            style={{ fontSize: 11, margin: "4px 0" }}
+                          >
+                            {SELO_INTENCAO[mensagem.intencao_detectada].label}
+                          </span>
+                        )}
                         <p className="hint" style={{ margin: 0, whiteSpace: "pre-wrap" }}>
                           “{mensagem.texto}”
                         </p>

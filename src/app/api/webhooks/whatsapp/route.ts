@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { enviarTextoLivreWhatsapp, enviarMensagemClienteParaCorretorWhatsapp } from "@/lib/whatsapp";
 import { enviarPushParaCorretor } from "@/lib/push";
 import { paraE164, telefoneCanonico } from "@/lib/telefone";
+import { interpretarMensagemCliente } from "@/lib/interpretar-mensagem-cliente";
 
 // Até agora o app só sabia o que a Meta respondia na hora de mandar
 // (POST /messages) — e essa resposta só confirma que a Meta ACEITOU a
@@ -179,6 +180,12 @@ async function processarMensagemTexto(mensagem: MensagemRecebida) {
   // chamou esta função).
   if (!corretorId) return;
 
+  // Triagem por IA (migração 0106) — só classifica/resume, nunca age
+  // sozinha. Roda antes do insert pra já gravar o resultado na mesma
+  // linha; null (sem ANTHROPIC_API_KEY, erro, resposta fora do
+  // formato) é tratado em todo lugar como "sem triagem", igual hoje.
+  const triagem = await interpretarMensagemCliente(texto);
+
   const { data: inserida, error: erroInsercao } = await admin
     .from("mensagens_cliente")
     .insert({
@@ -188,6 +195,8 @@ async function processarMensagemTexto(mensagem: MensagemRecebida) {
       telefone: telefoneE164,
       texto,
       whatsapp_message_id: mensagem.id,
+      intencao_detectada: triagem?.intencao ?? null,
+      resumo_ia: triagem?.resumo ?? null,
     })
     .select("id")
     .single();
@@ -206,9 +215,19 @@ async function processarMensagemTexto(mensagem: MensagemRecebida) {
     console.error("[whatsapp webhook] falha ao gravar mensagem de cliente:", erroInsercao);
   }
 
+  // Prefixo só nas duas intenções que pedem atenção mais rápida do
+  // corretor (remarcar/cancelar) — as outras seguem exatamente como
+  // antes, sem triagem nenhuma visível.
+  const prefixoTitulo =
+    triagem?.intencao === "remarcar"
+      ? "🔁 Pedido de remarcação — "
+      : triagem?.intencao === "cancelar"
+        ? "❌ Pedido de cancelamento — "
+        : "";
+
   await enviarPushParaCorretor(admin, corretorId, {
-    titulo: `Mensagem de ${nomeCliente}`,
-    corpo: texto.length > 100 ? `${texto.slice(0, 100)}…` : texto,
+    titulo: `${prefixoTitulo}Mensagem de ${nomeCliente}`,
+    corpo: triagem?.resumo ?? (texto.length > 100 ? `${texto.slice(0, 100)}…` : texto),
     url: "/painel-negocios",
   });
 
