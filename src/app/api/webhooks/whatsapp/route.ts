@@ -179,16 +179,30 @@ async function processarMensagemTexto(mensagem: MensagemRecebida) {
   // chamou esta função).
   if (!corretorId) return;
 
-  const { error: erroInsercao } = await admin.from("mensagens_cliente").insert({
-    corretor_id: corretorId,
-    visita_id: visitaId,
-    nome_cliente: nomeCliente,
-    telefone: telefoneE164,
-    texto,
-    whatsapp_message_id: mensagem.id,
-  });
-  // 23505 = Meta reentregou o mesmo evento (já gravamos essa mensagem) — ignora.
-  if (erroInsercao && erroInsercao.code !== "23505") {
+  const { data: inserida, error: erroInsercao } = await admin
+    .from("mensagens_cliente")
+    .insert({
+      corretor_id: corretorId,
+      visita_id: visitaId,
+      nome_cliente: nomeCliente,
+      telefone: telefoneE164,
+      texto,
+      whatsapp_message_id: mensagem.id,
+    })
+    .select("id")
+    .single();
+
+  if (erroInsercao) {
+    // 23505 = Meta reentregou o mesmo evento (comportamento documentado
+    // na migração 0102). Sem este corte, cada reentrega mandava push,
+    // ENCAMINHAMENTO POR TEMPLATE pro corretor e confirmação pro
+    // cliente de novo — dobrando o custo de um envio de template (já
+    // cobrado) por reentrega, e agora, com a mudança de tarifação da
+    // Meta de outubro de 2026, dobrando também o custo da confirmação
+    // de texto livre pro cliente (mensagem de serviço, antes grátis).
+    // Essa mensagem já foi processada por completo na primeira entrega
+    // — não repete nada.
+    if (erroInsercao.code === "23505") return;
     console.error("[whatsapp webhook] falha ao gravar mensagem de cliente:", erroInsercao);
   }
 
@@ -217,11 +231,31 @@ async function processarMensagemTexto(mensagem: MensagemRecebida) {
   // (mesmo link usado em "Preciso reagendar" do lembrete, acima): quem
   // escreveu "quero mudar o dia" já sai daqui com um jeito de resolver
   // sozinho, sem precisar esperar o corretor ver e responder.
-  const linkAgendar = `https://www.redeimpulso.com.br/agendar/${corretorId}`;
-  await enviarTextoLivreWhatsapp(
-    mensagem.from,
-    `Recebemos sua mensagem! Se for sobre mudar o dia ou horário, você mesmo escolhe um novo aqui: ${linkAgendar} — ou, se preferir, aguarde que o corretor te chama por aqui.`,
-  );
+  //
+  // Só manda de novo se a última confirmação a esse telefone foi há
+  // mais de 30 min: um cliente que divide a mensagem em vários balões
+  // seguidos (comum no WhatsApp) disparava um ack NOVO pra cada um —
+  // sem custo real até aqui (mensagem de serviço era grátis), mas a
+  // partir de outubro de 2026 a Meta passa a cobrar também por essas
+  // respostas dentro da janela de 24h, então cada ack repetido vira
+  // gasto de verdade por uma informação que o cliente já recebeu.
+  const JANELA_SEM_REPETIR_ACK_MS = 30 * 60 * 1000;
+  const { data: mensagensRecentes } = await admin
+    .from("mensagens_cliente")
+    .select("id")
+    .eq("corretor_id", corretorId)
+    .eq("telefone", telefoneE164)
+    .gte("recebida_em", new Date(Date.now() - JANELA_SEM_REPETIR_ACK_MS).toISOString())
+    .neq("id", inserida?.id ?? "00000000-0000-0000-0000-000000000000")
+    .limit(1);
+
+  if ((mensagensRecentes?.length ?? 0) === 0) {
+    const linkAgendar = `https://www.redeimpulso.com.br/agendar/${corretorId}`;
+    await enviarTextoLivreWhatsapp(
+      mensagem.from,
+      `Recebemos sua mensagem! Se for sobre mudar o dia ou horário, você mesmo escolhe um novo aqui: ${linkAgendar} — ou, se preferir, aguarde que o corretor te chama por aqui.`,
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
